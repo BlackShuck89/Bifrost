@@ -1,0 +1,42 @@
+name: Windows preview
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run --project Checks -c Release
+      - run: dotnet publish Desktop -c Release -r win-x64 --self-contained true -o out -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+      - name: Check desktop startup
+        shell: pwsh
+        run: |
+          $process = Start-Process ./out/Bifrost.exe -PassThru
+          try {
+            for ($i = 0; $i -lt 60; $i++) {
+              Start-Sleep -Milliseconds 500
+              $process.Refresh()
+              if ($process.HasExited) { throw "Unexpected exit" }
+              if ($process.MainWindowTitle -like '*Project memory*') {
+                Write-Host "Main window appeared"
+                return
+              }
+            }
+            throw "No main window appeared"
+          } finally {
+            if (!$process.HasExited) { $process.Kill() }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bifrost-Windows-x64
+          path: |
+            out/Bifrost.exe
+            README.md
