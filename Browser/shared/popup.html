@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Bifröst</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+<header><strong>Bifröst</strong><span id="badge">Connecting…</span><button id="refresh">Reconnect</button></header>
+<main>
+<label for="projects">Destination project</label><select id="projects"></select>
+<div class="row"><button id="capture">Capture chat</button><button id="selection">Selected text</button><button id="draft">Get draft</button></div>
+<label id="label" for="title">Private entry title</label>
+<input id="title" maxlength="180" placeholder="Conversation title">
+<textarea id="preview" aria-label="Review text" placeholder="Capture loaded messages or paste text here. Review before saving."></textarea>
+<div class="meta"><span id="count">0 characters</span><span id="mode">Private capture</span></div>
+<div class="row" id="inbound"><button id="save">Save privately</button><button class="primary" id="continue">Continue locally</button></div>
+<div class="row" id="outbound" hidden><button id="reset">Clear</button><button class="primary" id="insert">Insert into ChatGPT</button></div>
+<p id="status" role="status" aria-live="polite">Keep the desktop app running.</p>
+</main>
+<script src="page.js"></script><script src="popup.js"></script>
+</body></html>

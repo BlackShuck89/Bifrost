@@ -105,7 +105,7 @@ internal sealed class Dialog : Window
         return d.ShowDialog() == true ? all.Where(chosen.Contains).ToList() : null;
     }
 
-    public static string? Review(Window owner, Workspace state, bool cloud)
+    public static string? Review(Window owner, Workspace state, bool cloud, BrowserBridge? bridge = null)
     {
         var p = state.Current;
         var d = new Dialog(owner, cloud ? "Return to ChatGPT" : "Continue locally", 1030, 720);
@@ -141,6 +141,12 @@ internal sealed class Dialog : Window
             status.Text = "Copied. Paste into your chosen chat. No messages were sent.";
         });
         var chat = cloud ? null : d.ActionButton("Open local chat", () => d.DialogResult = true);
+        var stage = bridge == null ? null : d.ActionButton("Stage for browser", () =>
+        {
+            bridge.Stage(state,selected,DateTimeOffset.UtcNow);
+            status.Text = "Ready for one pickup within 10 minutes. Open Bifröst in your browser and choose Get draft.";
+        });
+        if (bridge != null) d.ActionButton("Clear draft", () => { bridge.Clear(); status.Text = "Staged draft cleared."; });
         void Update()
         {
             try
@@ -151,6 +157,7 @@ internal sealed class Dialog : Window
             }
             catch (InvalidOperationException ex) { preview.Text = ""; status.Text = ex.Message; }
             copy.IsEnabled = export.IsEnabled = preview.Text.Length > 0;
+            if (stage != null) stage.IsEnabled = copy.IsEnabled;
             if (chat != null) chat.IsEnabled = copy.IsEnabled;
         }
         foreach (var hit in state.Context(p))

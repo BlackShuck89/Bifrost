@@ -6,6 +6,19 @@ on:
 permissions:
   contents: read
 jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node Browser/build.mjs
+      - run: npm install --no-save --ignore-scripts playwright@1.62.1 web-ext@10.10.0
+      - run: npx --no-install web-ext lint -s dist/Firefox
+      - run: npx --no-install playwright install --with-deps chromium firefox
+      - run: node Browser/check.cjs
   build:
     runs-on: windows-latest
     timeout-minutes: 12
@@ -15,12 +28,18 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet run --project Checks -c Release
-      - run: dotnet run --project WindowsChecks -c Release
-      - run: dotnet publish Desktop -c Release -r win-x64 --self-contained true -o out -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+      - run: node Browser/build.mjs
+      - run: dotnet publish Host -c Release -r win-x64 --self-contained true -o dist -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+      - name: Check chat and browser host
+        shell: pwsh
+        run: |
+          $env:BIFROST_TEST_HOST = (Resolve-Path ./dist/BifrostHost.exe).Path
+          dotnet run --project WindowsChecks -c Release
+      - run: dotnet publish Desktop -c Release -r win-x64 --self-contained true -o dist -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
       - name: Check desktop startup
         shell: pwsh
         run: |
-          $process = Start-Process ./out/Bifrost.exe -PassThru
+          $process = Start-Process ./dist/Bifrost.exe -PassThru
           try {
             for ($i = 0; $i -lt 60; $i++) {
               Start-Sleep -Milliseconds 500
@@ -35,9 +54,13 @@ jobs:
           } finally {
             if (!$process.HasExited) { $process.Kill() }
           }
+      - run: Copy-Item README.md dist
       - uses: actions/upload-artifact@v4
         with:
           name: Bifrost-Windows-x64
           path: |
-            out/Bifrost.exe
-            README.md
+            dist/Bifrost.exe
+            dist/BifrostHost.exe
+            dist/Chromium/
+            dist/Firefox/
+            dist/README.md

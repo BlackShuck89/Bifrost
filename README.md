@@ -1,10 +1,38 @@
-# Bifröst · 0.2.0
+# Bifröst · 0.3.0
 
-Pick up where you left off across AI tools. Bifröst keeps project notes and conversations on your Windows PC and prepares a handoff for the chat you choose.
+Move a ChatGPT conversation into a local model and bring selected work back as a draft. Each project keeps its own notes, decisions and sessions. The Windows app also works without a browser extension.
 
-## Local chat in 0.2
+## Browser setup
 
-Extract the ZIP and run `Bifrost.exe`. Close v0.1 before upgrading. Both versions use the same workspace. Use **Back up** before changing versions. Existing projects and approvals carry over.
+1. Back up your current workspace, close the older version and extract **the entire ZIP** to a permanent folder on Windows x64. Keep both executables and the browser folders together. Versions 0.1 through 0.3 use the same workspace.
+2. Run `Bifrost.exe`. Click **Browser setup → Yes** to register the native host for your Windows user. Leave the desktop app running. Repeat this step after moving or upgrading the folder.
+3. Load the matching companion and pin its toolbar button. These are unsigned development builds.
+
+| Desktop browser | Installation |
+| --- | --- |
+| Firefox 142+ | Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `Firefox/manifest.json`. Repeat after restarting Firefox. |
+| Chrome | Open `chrome://extensions`, enable Developer mode, choose **Load unpacked** and select the **Chromium** folder. |
+| Microsoft Edge | Open `edge://extensions`, enable Developer mode, choose **Load unpacked** and select **Chromium**. |
+| Other Chromium browsers | Try **Load unpacked** with **Chromium**. Native host discovery depends on the browser supporting Chrome or Chromium registry keys. |
+
+For removal, use **Browser setup → No** before deleting the folder, then remove the extension in each browser. Registration uses per-user NativeMessagingHosts entries for Mozilla, Google Chrome, Microsoft Edge and Chromium. It writes manifests under `%LOCALAPPDATA%\\Bifrost\\Browser`. No network port is opened for browser communication. A local named pipe connects the companion host to the desktop app.
+
+## From ChatGPT to local chat
+
+- Wait for the answer to finish on `https://chatgpt.com`. Open **Bifröst Companion**, select a project and click **Capture chat**. For a passage, highlight it before opening the popup and click **Selected text**. You can also paste a transcript and enter a title.
+- Review the editable text. **Save privately** keeps it as an entry. **Continue locally** also opens the local chat with that text as context. Review your model before sending a prompt. No inference starts on capture.
+- Only text loaded in the current page is available. Earlier messages, attachments, rich formatting and alternate branches may be missing. Large captures are limited to 240,000 characters and 950,000 encoded request bytes. Shorten the preview or use file import if needed.
+- An identical private title and body reuse the existing entry. Changed captures are separate snapshots. Finish open desktop dialogs before importing.
+
+## Return to ChatGPT
+
+1. In the desktop app, unlock the destination project for cloud handoffs and approve only the entries to share. **Return to ChatGPT → Stage for browser** makes the selected preview available in memory for one pickup within ten minutes. Keep the project selected. To revoke it, choose **Clear draft**.
+2. Open the intended ChatGPT conversation. In the popup choose **Get draft**, review the text, then **Insert into ChatGPT**. Check it in the composer before manually sending. Insertion makes the text available to the website. Existing text is left alone. If insertion fails, copy from the preview before closing the popup.
+3. Retrieving consumes the draft. Closing the popup discards its preview. Stage again to retry. Clearing the desktop draft cannot revoke text already picked up.
+
+The extension requests active-tab access, script injection and native messaging. It uses no background capture, persistent browser storage or cookie access. The companion requests project names when opened. Draft text crosses into the extension only on explicit pickup. The desktop bridge works independently of the local model server. If disconnected, check the folder location, rerun **Browser setup → Yes**, and click **Reconnect**. Manual import and copy remain available.
+
+## Local chat
 
 Start a local model server separately. Bifröst does not install models or launch servers.
 
@@ -37,16 +65,19 @@ Each project remembers its selected entry. **Global notes** is a starter project
 
 ## Limits in this preview
 
-ChatGPT import reads text from the active conversation branch. It skips attachments, tool records and alternate branches. Unsupported records may be skipped. Large archives load into memory. Entries are ordered by addition to Bifröst, not by original chat date. Handoff limits count characters, not tokens. Search is in memory. A long conversation can exceed the model context limit. Start a new chat with a shorter excerpt if needed. Chat is text-only. Browser capture, automatic synchronization, server authentication and automatic summaries are outside this preview.
+ChatGPT import reads text from the active conversation branch. It skips attachments, tool records and alternate branches. Unsupported records may be skipped. Large archives load into memory. Entries are ordered by addition to Bifröst, not by original chat date. Handoff limits count characters, not tokens. Search is in memory. A long conversation can exceed the model context limit. Start a new chat with a shorter excerpt if needed. Chat is text-only. Automatic background synchronization, server authentication and automatic summaries are outside this preview.
 
 ## Build from source
 
-Install the .NET 10 SDK. Run from the repository root.
+Install the .NET 10 SDK and Node.js 24. Run from the repository root.
 
 ```powershell
+node Browser/build.mjs
+dotnet publish Host -c Release -r win-x64 --self-contained true -o dist -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
 dotnet run --project Checks -c Release
+$env:BIFROST_TEST_HOST = (Resolve-Path ./dist/BifrostHost.exe).Path
 dotnet run --project WindowsChecks -c Release  # Windows only
-dotnet publish Desktop -c Release -r win-x64 --self-contained true -o out -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+dotnet publish Desktop -c Release -r win-x64 --self-contained true -o dist -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
 ```
 
-The portable executable is `out/Bifrost.exe`. Run it on Windows. The core checks also run on Linux. The tests use loopback HTTP fixtures for both protocols. WindowsChecks exercises the WPF chat window against those fixtures. Use **Bifröst** in branding and `Bifrost` for filenames and identifiers.
+Distribute both executables and both extension folders from `dist` with this README. Run it on Windows. The core checks also run on Linux. The tests use loopback HTTP fixtures for both protocols. WindowsChecks exercises the WPF chat window against those fixtures. Browser/check.cjs tests popup interactions with Playwright on local fixture pages using simulated extension APIs. See .github/workflows/windows.yml for setup. Use **Bifröst** in branding and `Bifrost` for filenames and identifiers.

@@ -130,6 +130,46 @@ try
         opened.Current.Selected == transcript.Id && opened.Projects[0].Chat.LlamaModel == "",
         "Per-project model preference and transcript survive restart");
     await server.StopAsync();
+    var bridge = new BrowserBridge();
+    var browserState = Workspace.Start();
+    var dest = browserState.Projects.First();
+    var capture = BrowserBridge.Import(browserState,dest.Id,"Test","Private transcript");
+    Check(capture.Added && !capture.Item.Shareable && browserState.Current.Entries.Count == 0,
+        "Browser capture is private and isolated in the chosen project");
+    Check(!BrowserBridge.Import(browserState,dest.Id,"Test","Private transcript").Added,
+        "Identical private capture is not duplicated");
+    Throws<InvalidOperationException>(() => BrowserBridge.Import(browserState,Guid.NewGuid(),"Test","Text"),"Stale project ID refused");
+    Throws<InvalidDataException>(() => BrowserBridge.Import(browserState,dest.Id,"Test",new string('x',240001)),"Oversized capture refused");
+    var now = DateTimeOffset.UtcNow;
+    var selected = new[] { capture.Item.Id };
+    browserState.Active = dest.Id;
+    Throws<InvalidOperationException>(() => bridge.Stage(browserState,selected,now),"Locked project cannot stage a draft");
+    dest.LocalOnly = false;
+    Throws<InvalidOperationException>(() => bridge.Stage(browserState,selected,now),"Private entry cannot be staged");
+    capture.Item.Shareable = true;
+    bridge.Stage(browserState,selected,now);
+    Check(bridge.Take(browserState,now).Contains("Private transcript"),"Approved handoff retrieved");
+    Throws<InvalidOperationException>(() => bridge.Take(browserState,now),"Second draft pickup refused");
+    bridge.Stage(browserState,selected,now);
+    Throws<InvalidOperationException>(() => bridge.Take(browserState,now.AddMinutes(10)),"Expired draft refused");
+    bridge.Stage(browserState,selected,now);
+    capture.Item.Shareable = false;
+    Throws<InvalidOperationException>(() => bridge.Take(browserState,now),"Revoked approval blocks staged handoff");
+    capture.Item.Shareable = true;
+    bridge.Stage(browserState,selected,now);
+    capture.Item.Body = "Changed";
+    Throws<InvalidOperationException>(() => bridge.Take(browserState,now),"Changed content blocks staged handoff");
+    bridge.Stage(browserState,selected,now);
+    browserState.Active = browserState.Projects.Last().Id;
+    Throws<InvalidOperationException>(() => bridge.Take(browserState,now),"Project switch blocks staged handoff");
+    var frame = new MemoryStream();
+    var payload = System.Text.Encoding.UTF8.GetBytes("Bifröst");
+    await NativeProtocol.Write(frame,payload,CancellationToken.None);
+    frame.Position = 0;
+    Check(frame.ToArray()[0] == 8 && (await NativeProtocol.Read(frame,CancellationToken.None)).SequenceEqual(payload),
+        "Native framing counts UTF-8 bytes");
+    try { await NativeProtocol.Read(new MemoryStream([255,255,255,255]),CancellationToken.None); throw new Exception("Invalid length accepted"); }
+    catch (InvalidDataException) { Check(true,"Invalid message size refused before allocation"); }
     Console.WriteLine($"{passed} checks passed.");
 }
 finally { root.Delete(true); }

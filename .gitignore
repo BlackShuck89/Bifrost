@@ -4,3 +4,5 @@ obj/
 out/
 *.user
 *.bifrost.json
+dist/
+node_modules/

@@ -12,6 +12,7 @@
         <TextBlock Foreground="#9FB3D6" Text="PROJECTS" FontSize="12"/>
       </StackPanel>
       <StackPanel DockPanel.Dock="Bottom" Margin="12">
+        <Button Content="Browser setup" Click="SetupBrowser"/>
         <Button Content="+  New project" Click="NewProject"/>
         <WrapPanel><Button Content="Subproject" Click="Child"/><Button Content="Rename" Click="Rename"/></WrapPanel>
         <WrapPanel><Button Content="Back up" Click="Backup"/><Button Content="Restore" Click="Restore"/></WrapPanel>

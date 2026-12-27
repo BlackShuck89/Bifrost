@@ -13,6 +13,7 @@ internal class Program
         {
             try
             {
+                await CheckHost();
                 await CheckChat(owner);
                 Console.WriteLine("PASS  Windows chat across Ollama and llama.cpp fixtures");
                 app.Shutdown(0);
@@ -24,6 +25,32 @@ internal class Program
             }
         };
         return app.Run(owner);
+    }
+
+    static async Task CheckHost()
+    {
+        var path = Environment.GetEnvironmentVariable("BIFROST_TEST_HOST");
+        if (string.IsNullOrEmpty(path)) return;
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+        var listener = BrowserBridge.Listen((message,_) => Task.FromResult(message),stop.Token);
+        try
+        {
+            for (int i=0;i<2;i++)
+            {
+                var info = new System.Diagnostics.ProcessStartInfo(path) {
+                    UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true
+                };
+                using var process = System.Diagnostics.Process.Start(info)!;
+                var payload = System.Text.Encoding.UTF8.GetBytes("{\"name\":\"Bifröst\"}");
+                await NativeProtocol.Write(process.StandardInput.BaseStream,payload,stop.Token);
+                var result = await NativeProtocol.Read(process.StandardOutput.BaseStream,stop.Token);
+                if (!result.SequenceEqual(payload)) throw new Exception(System.Text.Encoding.UTF8.GetString(result));
+                await process.WaitForExitAsync(stop.Token);
+                if (process.ExitCode != 0) throw new Exception("Native host returned a failure");
+            }
+            Console.WriteLine("PASS  Browser native messaging process and Windows pipe");
+        }
+        finally { stop.Cancel(); await listener; }
     }
 
     static async Task CheckChat(Window owner)
