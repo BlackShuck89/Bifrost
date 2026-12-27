@@ -20,6 +20,7 @@ public sealed class Project
     public Guid? Parent { get; set; }
     public string Name { get; set; } = "";
     public bool LocalOnly { get; set; } = true;
+    public ChatSettings Chat { get; set; } = new();
     public List<Entry> Entries { get; set; } = [];
     public List<Guid> References { get; set; } = [];
     public Guid? Selected { get; set; }
@@ -103,7 +104,7 @@ public sealed class Workspace
         foreach (var p in w.Projects)
         {
             if (p is null || string.IsNullOrWhiteSpace(p.Name) || p.Entries is null ||
-                p.References is null || (p.Parent is Guid parent && !ids.Contains(parent)) ||
+                p.Chat is null || p.References is null || (p.Parent is Guid parent && !ids.Contains(parent)) ||
                 p.Id == Guid.Empty || !ids.Add(p.Id))
                 throw new InvalidDataException("Invalid project.");
             foreach (var e in p.Entries)

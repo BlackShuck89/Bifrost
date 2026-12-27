@@ -45,6 +45,7 @@
         <CheckBox Name="Locked" Content="Keep this project local only" Margin="0,10,0,12" Click="SetLock"/>
         <WrapPanel>
           <Button Background="#185CBB" Foreground="White" Content="Continue locally" Click="Local"/>
+          <Button Content="Blank chat" Click="Blank"/>
           <Button Name="CloudButton" Content="Return to ChatGPT" Click="Cloud"/>
         </WrapPanel>
         <Separator Margin="0,14"/>

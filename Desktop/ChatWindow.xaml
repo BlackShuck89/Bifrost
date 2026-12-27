@@ -1,0 +1,52 @@
+<Window x:Class="Bifrost.ChatWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Bifröst  ·  Local chat" Width="960" Height="780" MinWidth="720" MinHeight="550"
+        WindowStartupLocation="CenterOwner" Background="#F4F7FB" FontSize="14">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="#142442" Padding="22,15">
+      <DockPanel>
+        <TextBlock Text="LOCAL CHAT" DockPanel.Dock="Right" Foreground="#72E2CD" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        <TextBlock Name="ProjectName" FontSize="21" Foreground="White" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+    </Border>
+    <Grid DockPanel.Dock="Top" Margin="22,14,20,8" Name="Controls">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="154"/><ColumnDefinition Width="112"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <StackPanel Margin="0,0,12,0">
+        <TextBlock Text="Server"/>
+        <ComboBox Name="Backend" Padding="8" Height="36" Margin="0,5,0,0" SelectionChanged="ChangeBackend">
+          <ComboBoxItem Content="Ollama"/>
+          <ComboBoxItem Content="llama.cpp"/>
+        </ComboBox>
+      </StackPanel>
+      <StackPanel Grid.Column="1" Margin="0,0,12,0">
+        <TextBlock Text="Local port"/>
+        <TextBox Name="Port" Height="36" Margin="0,5,0,0" MaxLength="5" TextChanged="PortChanged"/>
+      </StackPanel>
+      <StackPanel Grid.Column="2" Margin="0,0,12,0">
+        <TextBlock Text="Model"/>
+        <ComboBox Name="Model" Padding="8" Height="36" Margin="0,5,0,0" SelectionChanged="ChooseModel"/>
+      </StackPanel>
+      <Button Grid.Column="3" Content="Refresh models" Click="Discover" VerticalAlignment="Bottom" Margin="0" Height="36"/>
+    </Grid>
+    <TextBlock DockPanel.Dock="Top" Name="Destination" Margin="22,2,22,10" Foreground="#415574" TextWrapping="Wrap"/>
+    <Expander DockPanel.Dock="Top" Name="Source" Margin="22,0,22,12" Foreground="#144F9F">
+      <TextBox Name="SourceText" Height="120" TextWrapping="Wrap" IsReadOnly="True" VerticalScrollBarVisibility="Auto"/>
+    </Expander>
+    <StackPanel DockPanel.Dock="Bottom" Margin="22,10,22,14">
+      <TextBlock Name="Status" TextWrapping="Wrap" Foreground="#365277" MaxHeight="70"/>
+      <TextBox Name="Prompt" MinHeight="68" MaxHeight="134" AcceptsReturn="True" TextWrapping="Wrap"
+               VerticalScrollBarVisibility="Auto" PreviewKeyDown="Shortcut" TextChanged="DraftChanged" FontSize="15"/>
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button Name="Stop" Content="Stop" IsEnabled="False" Click="Cancel"/>
+          <Button Name="Send" Content="Send   Ctrl+Enter" IsEnabled="False" Background="#185CBB" Foreground="White" Click="Submit" Margin="0,3,0,3"/>
+        </StackPanel>
+        <TextBlock Name="Count" VerticalAlignment="Center" Foreground="#526783" TextWrapping="Wrap"/>
+      </DockPanel>
+    </StackPanel>
+    <TextBox Name="History" Margin="22,0" FontSize="15" TextBlock.LineHeight="23" Padding="16" IsReadOnly="True"
+             IsUndoEnabled="False" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+  </DockPanel>
+</Window>

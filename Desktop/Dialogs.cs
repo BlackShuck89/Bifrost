@@ -105,13 +105,13 @@ internal sealed class Dialog : Window
         return d.ShowDialog() == true ? all.Where(chosen.Contains).ToList() : null;
     }
 
-    public static void Review(Window owner, Workspace state, bool cloud)
+    public static string? Review(Window owner, Workspace state, bool cloud)
     {
         var p = state.Current;
         var d = new Dialog(owner, cloud ? "Return to ChatGPT" : "Continue locally", 1030, 720);
         var info = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,0,0,12),
             Text = cloud ? "ChatGPT  /  Only approved entries from unlocked projects are available. Review the entire preview before sharing."
-                         : "Local model  /  This preview can contain private notes. Paste only into a trusted local tool." };
+                         : "Local model  /  Review the context, then open a local chat or copy it to another app." };
         d.Place(info);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,8,0,8) };
         d.Place(status, Dock.Bottom);
@@ -140,6 +140,7 @@ internal sealed class Dialog : Window
             Clipboard.SetText(preview.Text);
             status.Text = "Copied. Paste into your chosen chat. No messages were sent.";
         });
+        var chat = cloud ? null : d.ActionButton("Open local chat", () => d.DialogResult = true);
         void Update()
         {
             try
@@ -150,6 +151,7 @@ internal sealed class Dialog : Window
             }
             catch (InvalidOperationException ex) { preview.Text = ""; status.Text = ex.Message; }
             copy.IsEnabled = export.IsEnabled = preview.Text.Length > 0;
+            if (chat != null) chat.IsEnabled = copy.IsEnabled;
         }
         foreach (var hit in state.Context(p))
         {
@@ -163,6 +165,6 @@ internal sealed class Dialog : Window
         }
         budget.SelectionChanged += (_, _) => Update();
         Update();
-        d.ShowDialog();
+        return d.ShowDialog() == true ? preview.Text : null;
     }
 }

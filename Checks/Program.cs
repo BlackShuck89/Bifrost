@@ -80,6 +80,56 @@ try
     var markdown = Path.Combine(root.FullName,"notes.md");
     File.WriteAllText(markdown,Pack(false));
     Check(Import.Load(markdown).Single().Body == Pack(false),"Markdown round trip");
+    var oldJson = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file))!;
+    foreach (var node in oldJson["Projects"]!.AsArray()) node!.AsObject().Remove("Chat");
+    File.WriteAllText(file,oldJson.ToJsonString());
+    var upgrade = Workspace.Read(file);
+    Check(upgrade.Current.Chat.OllamaPort == 11434 && upgrade.Current.Chat.LlamaPort == 8080 &&
+        upgrade.Current.Entries.Count == project.Entries.Count,"0.1 workspace opens with existing entries and default ports");
+
+    await using var server = await TestServer.Start();
+    int port = new Uri(server.Urls.Single()).Port;
+    var ollama = new LocalChat(Engine.Ollama,port);
+    var llama = new LocalChat(Engine.LlamaCpp,port);
+    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+    Check((await ollama.Models(timeout.Token)).SequenceEqual(["local:test"]),"Ollama discovery excludes cloud entries");
+    Check((await llama.Models(timeout.Token)).SequenceEqual(["sample.gguf"]),"llama.cpp discovery");
+    var session = new Conversation("source");
+    async Task<string> Ask(LocalChat client,string model,string prompt,CancellationToken ct)
+    {
+        var result = "";
+        await foreach (var token in client.Stream(model,session.Request(prompt),ct)) result += token;
+        return result;
+    }
+    var answer = await Ask(ollama,"local:test","first",timeout.Token);
+    Check(answer == "Bifröst","Ollama streaming with reviewed context and no thinking text");
+    var transcript = session.Commit(upgrade.Current,"first",answer,"local:test");
+    Check(!transcript.Shareable && !transcript.Body.Contains("source") &&
+        upgrade.Handoff(upgrade.Current,true,[transcript.Id],4000) == "","Transcript excludes source and starts private");
+    var followup = await Ask(llama,"sample.gguf","next",timeout.Token);
+    Check(followup == answer,"llama.cpp streaming after changing backends with history intact");
+    transcript.Shareable = true;
+    Check(session.Commit(upgrade.Current,"next",followup,"sample.gguf") == transcript &&
+        !transcript.Shareable && session.Count == 2,"Appending a reply clears approval and keeps one entry");
+    foreach (var model in new[] { "alias","embed","test:cloud" })
+    {
+        try { await Ask(ollama,model,"first",timeout.Token); throw new Exception("Unsafe model accepted"); }
+        catch (InvalidOperationException) { Check(true,"Blocked " + model); }
+    }
+    try { await Ask(ollama,"local:test","fail",timeout.Token); throw new Exception("Stream error ignored"); }
+    catch (InvalidDataException ex) { Check(ex.Message == "test error","Streaming error surfaced"); }
+    try { await Ask(llama,"sample.gguf","interrupt",timeout.Token); throw new Exception("Accepted incomplete reply"); }
+    catch (EndOfStreamException) { Check(true,"Incomplete SSE rejected"); }
+    using var stop = new CancellationTokenSource(TimeSpan.FromMilliseconds(150));
+    try { await Ask(llama,"sample.gguf","cancel",stop.Token); throw new Exception("Did not stop"); }
+    catch (OperationCanceledException) { Check(session.Count == 2,"Cancel leaves conversation unchanged"); }
+    upgrade.Current.Chat.Remember(Engine.LlamaCpp,port,"sample.gguf");
+    upgrade.Save(file);
+    var opened = Workspace.Read(file);
+    Check(opened.Current.Chat.LlamaPort == port && opened.Current.Chat.LlamaModel == "sample.gguf" &&
+        opened.Current.Selected == transcript.Id && opened.Projects[0].Chat.LlamaModel == "",
+        "Per-project model preference and transcript survive restart");
+    await server.StopAsync();
     Console.WriteLine($"{passed} checks passed.");
 }
 finally { root.Delete(true); }

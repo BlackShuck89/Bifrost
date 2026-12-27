@@ -210,7 +210,17 @@ public partial class MainWindow : Window
         Changed();
     }
 
-    void Local(object s, RoutedEventArgs e) => Dialog.Review(this,state,false);
+    void Local(object s, RoutedEventArgs e)
+    {
+        if (Dialog.Review(this,state,false) is string context) Chat(context);
+    }
+    void Blank(object s, RoutedEventArgs e) => Chat("");
+    void Chat(string context) => Run(() =>
+    {
+        if (dirty && !Save()) return;
+        new ChatWindow(this,P,context,Save).ShowDialog();
+        Refresh();
+    });
     void Cloud(object s, RoutedEventArgs e) => Dialog.Review(this,state,true);
 
     void Export(object s, RoutedEventArgs e) => Run(() =>
