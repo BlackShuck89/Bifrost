@@ -58,7 +58,7 @@ public partial class MainWindow
     void SetupBrowser(object sender,RoutedEventArgs e) => Run(() =>
     {
         var choice = MessageBox.Show(this,
-            "Yes — enable or repair browser integration for this Windows user.\n" +
+            "Yes — enable or repair legacy extension integration for this Windows user.\n" +
             "No — disable integration and clear the staged draft.\nCancel — leave settings unchanged.\n\n" +
             "Keep this extracted folder in place. Load the companion from the Firefox or Chromium folder per README.md. " +
             "Keep Bifröst running. The companion can list project names, save private captures and retrieve a draft you explicitly stage.",
@@ -87,6 +87,7 @@ public partial class MainWindow
             await BrowserBridge.Listen((bytes,token) => Dispatcher.InvokeAsync(() =>
             {
                 token.ThrowIfCancellationRequested();
+                if (listener != source) throw new OperationCanceledException();
                 return BrowserRequest(bytes);
             },DispatcherPriority.Normal,token).Task,source.Token);
         }
@@ -108,7 +109,7 @@ public partial class MainWindow
         {
             using var doc = JsonDocument.Parse(bytes);
             var req = doc.RootElement;
-            if (listener == null || listener.IsCancellationRequested) throw new InvalidOperationException("Browser connection disabled.");
+
             string? action = req.GetProperty("action").GetString();
             if (action == "projects")
                 return Json(new { active = state.Active, projects = state.Projects.Select(p => new { id = p.Id, name = p.Name }) });

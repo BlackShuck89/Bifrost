@@ -14,6 +14,7 @@ internal class Program
             try
             {
                 await CheckHost();
+                await PairWindow.Run(owner);
                 await CheckChat(owner);
                 Console.WriteLine("PASS  Windows chat across Ollama and llama.cpp fixtures");
                 app.Shutdown(0);

@@ -1,0 +1,40 @@
+<Window x:Class="Bifrost.UserscriptWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Bifröst  ·  Userscript" Width="616" Height="615" MinWidth="545" MinHeight="520" WindowStartupLocation="CenterOwner" Background="#F3F6FB" FontSize="14">
+ <DockPanel>
+  <Border DockPanel.Dock="Top" Background="#142442" Padding="22,15">
+   <DockPanel>
+    <TextBlock DockPanel.Dock="Right" Name="Indicator" VerticalAlignment="Center" Foreground="#80E7D5" FontWeight="SemiBold"/>
+    <TextBlock Foreground="White" FontWeight="SemiBold" FontSize="22" Text="Connect your browser"/>
+   </DockPanel>
+  </Border>
+  <DockPanel DockPanel.Dock="Bottom" Margin="22,4,16,14">
+    <Button Content="Done" IsCancel="True" DockPanel.Dock="Right" MinWidth="88"/>
+    <TextBlock Foreground="#4C6383" TextWrapping="Wrap" VerticalAlignment="Center" Text="Only this PC  ·  127.0.0.1:47381"/>
+  </DockPanel>
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+   <StackPanel Margin="22,16,18,10">
+    <TextBlock FontWeight="SemiBold" Text="1   Install the script" FontSize="16"/>
+    <TextBlock TextWrapping="Wrap" Margin="0,5,0,8" Text="Install Tampermonkey in your browser, then install Bifrost.user.js. The same file works across browsers. The ZIP also contains a copy."/>
+    <WrapPanel>
+     <Button Content="Get Tampermonkey" Click="Manager"/>
+     <Button Content="Install from GitHub" Click="Install"/>
+    </WrapPanel>
+    <TextBlock FontWeight="SemiBold" Text="2   Pair this browser" FontSize="16" Margin="0,16,0,4"/>
+    <TextBlock TextWrapping="Wrap" Text="Open ChatGPT and click Bifröst → Pair. Enter the code in the browser prompt. This code works once within three minutes. Keep this window open while pairing."/>
+    <WrapPanel Margin="0,8,0,0">
+     <Button Name="Generate" Content="New pairing code" Click="Begin" Background="#185CBB" Foreground="White"/>
+     <TextBox Name="Code" FontFamily="Consolas" FontSize="17" MinWidth="174" Padding="8,5" Margin="5,3,6,3" IsReadOnly="True" TextAlignment="Center" VerticalContentAlignment="Center"/>
+     <Button Name="CopyCode" Content="Copy" Click="Copy" IsEnabled="False"/>
+    </WrapPanel>
+    <TextBlock Name="Notice" TextWrapping="Wrap" Margin="0,6,0,12" Foreground="#234B79"/>
+    <TextBlock FontWeight="SemiBold" Text="Paired browsers" FontSize="16"/>
+    <TextBlock TextWrapping="Wrap" Margin="0,4,0,8" Text="Each paired browser can list project names, save private captures and pick up handoffs you stage. Removing one clears any pending handoff."/>
+    <ListBox Name="Clients" DisplayMemberPath="Label" Height="80" SelectionChanged="Selected"/>
+    <WrapPanel Margin="0,6,0,0">
+     <Button Name="Remove" Content="Revoke selected" Click="Revoke" IsEnabled="False"/>
+     <Button Name="Disable" Content="Disable and revoke all" Click="TurnOff"/>
+    </WrapPanel>
+   </StackPanel>
+  </ScrollViewer>
+ </DockPanel>
+</Window>

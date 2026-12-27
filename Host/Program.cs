@@ -21,6 +21,6 @@ catch (InvalidDataException)
 }
 catch (Exception)
 {
-    reply = Encoding.UTF8.GetBytes("""{"error":"Open Bifröst and enable Browser setup, then reconnect."}""");
+    reply = Encoding.UTF8.GetBytes("""{"error":"Open Bifröst and enable Extension setup, then reconnect."}""");
 }
 await NativeProtocol.Write(Console.OpenStandardOutput(),reply,CancellationToken.None);

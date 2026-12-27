@@ -28,7 +28,7 @@ async function native(data) {
   if (new TextEncoder().encode(JSON.stringify(data)).length > 950000) throw Error('Select a shorter excerpt.');
   let result;
   try { result = await api.runtime.sendNativeMessage(host,data); }
-  catch { throw Error('Connection unavailable. Enable Browser setup in Bifröst and reconnect.'); }
+  catch { throw Error('Connection unavailable. Enable Extension setup in Bifröst and reconnect.'); }
   if (result.error) throw Error(result.error);
   return result;
 }

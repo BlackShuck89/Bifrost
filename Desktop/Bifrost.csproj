@@ -5,10 +5,12 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>Bifrost</AssemblyName>
     <Product>Bifröst</Product>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
     <TargetFramework>net10.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../Core/Core.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../Userscripts/Userscripts.csproj" /></ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="WindowsChecks" /></ItemGroup>
 </Project>

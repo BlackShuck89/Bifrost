@@ -14,7 +14,7 @@ for (const target of ['Chromium','Firefox']) {
   mkdirSync(dir,{recursive:true});
   cpSync(resolve(root,'shared'),dir,{recursive:true});
   const manifest = {
-    manifest_version:3, version:'0.3.0', name:'Bifröst Companion',
+    manifest_version:3, version:'0.3.1', name:'Bifröst Companion',
     description:'Review a ChatGPT conversation in the active tab, save it privately in Bifröst or insert an approved draft.',
     permissions:['activeTab','scripting','nativeMessaging'],
     action:{default_title:'Bifröst',default_popup:'popup.html'},
@@ -24,3 +24,8 @@ for (const target of ['Chromium','Firefox']) {
   };
   writeFileSync(resolve(dir,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
 }
+
+const script = readFileSync(resolve(root,'../Bifrost.user.js'),'utf8').replaceAll('\r\n','\n');
+const adapter = readFileSync(resolve(root,'shared/page.js'),'utf8').replaceAll('\r\n','\n');
+if (!script.includes(adapter)) throw Error('Sync the userscript page adapter with Browser/shared/page.js');
+writeFileSync(resolve(root,'../dist/Bifrost.user.js'),script);

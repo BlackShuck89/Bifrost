@@ -1,6 +1,8 @@
 using System.IO.Compression;
 using Bifrost;
 
+if (args is ["--script-fixture"]) { await ScriptFixture.Run(); return; }
+
 int passed = 0;
 void Check(bool valid, string description)
 {
@@ -170,6 +172,7 @@ try
         "Native framing counts UTF-8 bytes");
     try { await NativeProtocol.Read(new MemoryStream([255,255,255,255]),CancellationToken.None); throw new Exception("Invalid length accepted"); }
     catch (InvalidDataException) { Check(true,"Invalid message size refused before allocation"); }
+    await ScriptChecks.Run(root.FullName,Check);
     Console.WriteLine($"{passed} checks passed.");
 }
 finally { root.Delete(true); }

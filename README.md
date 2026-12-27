@@ -1,36 +1,41 @@
-# Bifröst · 0.3.0
+# Bifröst · 0.3.1
 
-Move a ChatGPT conversation into a local model and bring selected work back as a draft. Each project keeps its own notes, decisions and sessions. The Windows app also works without a browser extension.
+Move a ChatGPT conversation into a local model and bring selected work back as a draft. Each project keeps its own notes, decisions and sessions. One userscript now works with Tampermonkey across desktop browsers. The Windows app can also work on its own.
 
-## Browser setup
+## Quick start · Windows x64
 
-1. Back up your current workspace, close the older version and extract **the entire ZIP** to a permanent folder on Windows x64. Keep both executables and the browser folders together. Versions 0.1 through 0.3 use the same workspace.
-2. Run `Bifrost.exe`. Click **Browser setup → Yes** to register the native host for your Windows user. Leave the desktop app running. Repeat this step after moving or upgrading the folder.
-3. Load the matching companion and pin its toolbar button. These are unsigned development builds.
+1. In your previous version, use **Back up** and close Bifröst. Extract the ZIP and run `Bifrost.exe`. Versions 0.1–0.3.1 use the same workspace.
+2. Install [Tampermonkey](https://www.tampermonkey.net/) in Firefox, Chrome or Edge. In a Chromium browser, enable **Allow User Scripts** in the extension settings if requested.
+3. [Install Bifrost.user.js from GitHub](https://raw.githubusercontent.com/BlackShuck89/Bifrost/main/Bifrost.user.js). Alternatively, import the bundled file from the Tampermonkey dashboard. The script declares GitHub update URLs. The manager controls update timing and permissions.
+4. In Bifröst, choose **Userscript setup → New pairing code**. Keep this window open. On [ChatGPT](https://chatgpt.com/), reload the tab and click **Bifröst → Pair**. Enter the code in the browser prompt and allow the request to 127.0.0.1. Only enter a code you requested in the desktop app.
+5. When the desktop app lists your browser, click **Done**. Keep Bifröst running. Repeat with a new code for each browser profile. The old Bifröst extension and native host are optional.
+
+## Continue a conversation
+
+- **From ChatGPT** — Open Bifröst on the right edge of the page. Check the destination project and choose **Capture chat**, or highlight a passage and choose **Selected text**. You can also type a title and paste your own text. Review it and choose **Save privately** or **Continue locally**. The latter opens local chat with the capture as context. Inference begins when you send a prompt.
+- **Back to ChatGPT** — In the desktop app, unlock the project for cloud handoffs. Approve the entries you want to share. Choose **Return to ChatGPT → Stage for browser** and keep the same project selected. In the intended chat, open Bifröst and click **Get draft**. Check the preview, then choose **Insert into ChatGPT**. Insertion exposes the text to the site. You send it yourself.
+- A staged draft is available for one pickup within ten minutes. **Clear draft** cancels a pending pickup. It cannot recall a copy already retrieved. If the composer already contains text, the userscript leaves it alone. Copy manually if insertion fails. Closing the panel or navigating away clears its preview.
+- Capture reads only text currently loaded in the page. Earlier messages, attachments, formatting and alternate branches may be missing. Captures are limited to 240,000 characters and 950,000 encoded request bytes. Use a shorter excerpt or import the export file for longer conversations. Matching private entries with the same title and text are reused.
+- Use Tampermonkey’s menu to open the panel, hide or restore the floating button, or forget the browser. If the connection fails, check that Bifröst is running and that no other program is using port 47381, then select **Reconnect**. Close any desktop dialogs before saving.
+
+## Pairing and privacy
+
+The userscript runs on the top-level chatgpt.com page. It does not capture in the background or use ChatGPT cookies. The panel requests project names when opened after pairing. A paired client can list project names, save new private text, start a local chat from that text and retrieve a handoff you stage. It cannot query arbitrary note bodies. All paired browsers and the optional legacy companion share a single staged handoff. Only pair trusted profiles on a trusted PC.
+
+The userscript connection is off by default. Generating a code starts an HTTP listener on `127.0.0.1:47381` only. The code expires after three minutes, five failed attempts, a successful exchange or closing setup. Paired browsers reconnect across restarts. Tampermonkey stores a credential in its script storage. The desktop stores a verifier, label and pairing date under `%LOCALAPPDATA%\Bifrost\userscript-browsers.json`, separate from project backups. Keep script storage and any exports of it private. This local connection assumes you trust software on your PC.
+
+In **Userscript setup**, select a browser to revoke it, or choose **Disable and revoke all**. To uninstall, revoke first and remove the script in Tampermonkey. Removing the script alone leaves the desktop registration in place. The legacy extension is controlled separately.
+
+## Optional legacy extension
+
+Use this only if you prefer the v0.3 toolbar popup. Keep both executables and the two browser folders together. Click **Extension setup → Yes** and load the browser package below. Repeat registration if you move the app. To remove an old v0.3 registration when switching to the userscript, click **Extension setup → No** and remove the old add-on in each browser.
 
 | Desktop browser | Installation |
 | --- | --- |
 | Firefox 142+ | Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `Firefox/manifest.json`. Repeat after restarting Firefox. |
-| Chrome | Open `chrome://extensions`, enable Developer mode, choose **Load unpacked** and select the **Chromium** folder. |
-| Microsoft Edge | Open `edge://extensions`, enable Developer mode, choose **Load unpacked** and select **Chromium**. |
-| Other Chromium browsers | Try **Load unpacked** with **Chromium**. Native host discovery depends on the browser supporting Chrome or Chromium registry keys. |
+| Chrome or Edge | Open `chrome://extensions` or `edge://extensions`, enable Developer mode, choose **Load unpacked** and select the **Chromium** folder. |
 
-For removal, use **Browser setup → No** before deleting the folder, then remove the extension in each browser. Registration uses per-user NativeMessagingHosts entries for Mozilla, Google Chrome, Microsoft Edge and Chromium. It writes manifests under `%LOCALAPPDATA%\\Bifrost\\Browser`. No network port is opened for browser communication. A local named pipe connects the companion host to the desktop app.
-
-## From ChatGPT to local chat
-
-- Wait for the answer to finish on `https://chatgpt.com`. Open **Bifröst Companion**, select a project and click **Capture chat**. For a passage, highlight it before opening the popup and click **Selected text**. You can also paste a transcript and enter a title.
-- Review the editable text. **Save privately** keeps it as an entry. **Continue locally** also opens the local chat with that text as context. Review your model before sending a prompt. No inference starts on capture.
-- Only text loaded in the current page is available. Earlier messages, attachments, rich formatting and alternate branches may be missing. Large captures are limited to 240,000 characters and 950,000 encoded request bytes. Shorten the preview or use file import if needed.
-- An identical private title and body reuse the existing entry. Changed captures are separate snapshots. Finish open desktop dialogs before importing.
-
-## Return to ChatGPT
-
-1. In the desktop app, unlock the destination project for cloud handoffs and approve only the entries to share. **Return to ChatGPT → Stage for browser** makes the selected preview available in memory for one pickup within ten minutes. Keep the project selected. To revoke it, choose **Clear draft**.
-2. Open the intended ChatGPT conversation. In the popup choose **Get draft**, review the text, then **Insert into ChatGPT**. Check it in the composer before manually sending. Insertion makes the text available to the website. Existing text is left alone. If insertion fails, copy from the preview before closing the popup.
-3. Retrieving consumes the draft. Closing the popup discards its preview. Stage again to retry. Clearing the desktop draft cannot revoke text already picked up.
-
-The extension requests active-tab access, script injection and native messaging. It uses no background capture, persistent browser storage or cookie access. The companion requests project names when opened. Draft text crosses into the extension only on explicit pickup. The desktop bridge works independently of the local model server. If disconnected, check the folder location, rerun **Browser setup → Yes**, and click **Reconnect**. Manual import and copy remain available.
+The legacy companion uses per-user NativeMessagingHosts entries and a local Windows named pipe. It uses no HTTP port. It is independent of the userscript. You only need one integration.
 
 ## Local chat
 
@@ -57,7 +62,7 @@ Each project remembers its selected entry. **Global notes** is a starter project
 
 ## What stays private
 
-- Bifröst sends requests only to 127.0.0.1 and disables HTTP redirects and system proxies. Only use trusted servers. A local service can still log or forward data. Bifröst filters known cloud tags and checks Ollama model metadata for remote hosts before sending conversation text.
+- The desktop model client sends requests only to 127.0.0.1 and disables HTTP redirects and system proxies. Only use trusted servers. A local service can still log or forward data. Bifröst filters known cloud tags and checks Ollama model metadata for remote hosts before sending conversation text.
 - Discovery requests model names. When you click **Send**, the selected server receives the reviewed context, all completed turns in this window and your message. Generated text may repeat sensitive notes. Review it before sharing. The last successful server, port and model selections are remembered per project.
 - New projects start locked and new entries start private. Editing text or a title clears its approval. Relocking a project clears all its approvals. A cloud preview includes the destination project name and only selected, approved entries from unlocked projects.
 - The local preview, clipboard, manual exports and backups can contain private material. Approval is a filter, not automatic redaction. Check your clipboard sync settings and your destination. Save sensitive files outside synced folders.
@@ -65,7 +70,7 @@ Each project remembers its selected entry. **Global notes** is a starter project
 
 ## Limits in this preview
 
-ChatGPT import reads text from the active conversation branch. It skips attachments, tool records and alternate branches. Unsupported records may be skipped. Large archives load into memory. Entries are ordered by addition to Bifröst, not by original chat date. Handoff limits count characters, not tokens. Search is in memory. A long conversation can exceed the model context limit. Start a new chat with a shorter excerpt if needed. Chat is text-only. Automatic background synchronization, server authentication and automatic summaries are outside this preview.
+ChatGPT import reads text from the active conversation branch. It skips attachments, tool records and alternate branches. Unsupported records may be skipped. Large archives load into memory. Entries are ordered by addition to Bifröst, not by original chat date. Handoff limits count characters, not tokens. Search is in memory. A long conversation can exceed the model context limit. Start a new chat with a shorter excerpt if needed. Chat is text-only. Automatic background synchronization, model server authentication and automatic summaries are outside this preview.
 
 ## Build from source
 
@@ -80,4 +85,4 @@ dotnet run --project WindowsChecks -c Release  # Windows only
 dotnet publish Desktop -c Release -r win-x64 --self-contained true -o dist -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
 ```
 
-Distribute both executables and both extension folders from `dist` with this README. Run it on Windows. The core checks also run on Linux. The tests use loopback HTTP fixtures for both protocols. WindowsChecks exercises the WPF chat window against those fixtures. Browser/check.cjs tests popup interactions with Playwright on local fixture pages using simulated extension APIs. See .github/workflows/windows.yml for setup. Use **Bifröst** in branding and `Bifrost` for filenames and identifiers.
+Distribute `dist/Bifrost.exe` and `dist/Bifrost.user.js` with this README. For the optional extension, also include `BifrostHost.exe` and both browser folders. The core checks also run on Linux. The tests use loopback HTTP fixtures for both protocols. WindowsChecks exercises the WPF chat window against those fixtures. Browser/check.cjs tests popup interactions with Playwright on local fixture pages using simulated extension APIs. Browser/check-userscript.cjs exercises the userscript against the actual local HTTP endpoint with a temporary workspace, a simulated Tampermonkey API and sample chat pages. See .github/workflows/windows.yml for setup. Use **Bifröst** in branding and `Bifrost` for filenames and identifiers.

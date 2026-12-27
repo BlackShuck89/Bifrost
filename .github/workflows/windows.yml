@@ -11,6 +11,10 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build Checks -c Release
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -19,6 +23,7 @@ jobs:
       - run: npx --no-install web-ext lint -s dist/Firefox
       - run: npx --no-install playwright install --with-deps chromium firefox
       - run: node Browser/check.cjs
+      - run: node Browser/check-userscript.cjs
   build:
     runs-on: windows-latest
     timeout-minutes: 12
@@ -60,6 +65,7 @@ jobs:
           name: Bifrost-Windows-x64
           path: |
             dist/Bifrost.exe
+            dist/Bifrost.user.js
             dist/BifrostHost.exe
             dist/Chromium/
             dist/Firefox/

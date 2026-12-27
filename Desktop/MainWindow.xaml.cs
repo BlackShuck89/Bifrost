@@ -19,8 +19,9 @@ public partial class MainWindow : Window
     {
         state = workspace;
         InitializeComponent();
-        Loaded += (_, _) => StartBrowser();
-        Closed += (_, _) => StopBrowser();
+        script = new ScriptConnection(bridge,BrowserRequest,Dispatcher,App.Home);
+        Loaded += (_, _) => { StartBrowser(); ResumeScript(); };
+        Closed += (_, _) => { StopBrowser(); _ = script.Stop(false); };
         timer.Tick += (_, _) => { timer.Stop(); Save(); };
         Closing += (_, e) => { if (dirty && !Save()) e.Cancel = true; };
         Refresh();
@@ -223,7 +224,7 @@ public partial class MainWindow : Window
         new ChatWindow(this,P,context,Save).ShowDialog();
         Refresh();
     });
-    void Cloud(object s, RoutedEventArgs e) => Dialog.Review(this,state,true,listener == null ? null : bridge);
+    void Cloud(object s, RoutedEventArgs e) => Dialog.Review(this,state,true,listener == null && !script.Running ? null : bridge);
 
     void Export(object s, RoutedEventArgs e) => Run(() =>
     {
