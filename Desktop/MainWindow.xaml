@@ -27,6 +27,8 @@
         <TextBlock FontSize="20" FontWeight="SemiBold" Text="Project memory" Margin="0,0,0,14"/>
         <WrapPanel><Button Content="+ Entry" Click="NewEntry"/><Button Content="Import chat" Click="ImportChat"/></WrapPanel>
         <Button Content="Manage references" Click="Links"/>
+        <Button Name="InboxButton" Background="#144D85" Foreground="White" Content="Memory inbox" Click="OpenInbox"/>
+        <TextBlock Name="ExtractionState" Foreground="#435C7B" FontSize="12" TextWrapping="Wrap" Margin="2,4" MaxHeight="54"/>
       </StackPanel>
       <TextBlock DockPanel.Dock="Bottom" Name="Count" Margin="14" Foreground="#50627C"/>
       <ListBox Name="Entries" SelectionChanged="SwitchEntry" Margin="6,0">
@@ -65,6 +67,7 @@
             <Button Content="+ Checkpoint" Click="Checkpoint"/>
             <Button Content="Excerpt" ToolTip="Save selected text or the last 6,000 characters as a new private note" Click="Excerpt"/>
             <Button Content="Export .md" Click="Export"/>
+            <Button Name="SourceButton" Content="View source" Click="ViewSource" Visibility="Collapsed"/>
             <Button Content="Delete" Click="Delete"/>
           </WrapPanel>
           <CheckBox DockPanel.Dock="Bottom" Margin="0,7,0,12" Name="Approved" Content="Approve this entry for cloud handoffs" Click="Approve"/>

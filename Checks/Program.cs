@@ -2,6 +2,23 @@ using System.IO.Compression;
 using Bifrost;
 
 if (args is ["--script-fixture"]) { await ScriptFixture.Run(); return; }
+if (args is ["--live-extraction", var backend, var livePort, var name])
+{
+    var model = new MemoryModel(Enum.Parse<Engine>(backend,true),int.Parse(livePort),name);
+    const string sample = """
+        User
+        The capital of this fictional island is Northhaven. We chose teal for the official flag.
+        Assistant
+        We could add a lighthouse to the flag.
+        User
+        The lighthouse idea is still undecided. We need to finish the harbor map before Friday.
+        """;
+    var extracted = await MemoryExtractor.Scan(model, Guid.NewGuid(), sample, (i,total) =>
+        Console.WriteLine($"Segment {i} of {total}"),CancellationToken.None);
+    Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(extracted));
+    if (extracted.Items.Count == 0) throw new Exception("No supported suggestions for the test transcript.");
+    return;
+}
 
 int passed = 0;
 void Check(bool valid, string description)
@@ -172,6 +189,7 @@ try
         "Native framing counts UTF-8 bytes");
     try { await NativeProtocol.Read(new MemoryStream([255,255,255,255]),CancellationToken.None); throw new Exception("Invalid length accepted"); }
     catch (InvalidDataException) { Check(true,"Invalid message size refused before allocation"); }
+    await MemoryChecks.Run(root.FullName,Check);
     await ScriptChecks.Run(root.FullName,Check);
     Console.WriteLine($"{passed} checks passed.");
 }

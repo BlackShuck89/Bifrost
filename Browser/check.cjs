@@ -34,7 +34,7 @@ async function test(engine,target) {
       const api={
         runtime:{sendNativeMessage:async (host,msg)=>{
           requests.push(msg);
-          if(msg.action==='projects') return {projects:[{id:'a',name:'One'},{id:'b',name:'Two'}],active:'b'};
+          if(msg.action==='projects') return {projects:[{id:'a',name:'One'},{id:'b',name:'Two',automatic:true}],active:'b'};
           if(msg.action==='draft') return {text:'Reviewed draft'};
           return {saved:true,added:true};
         }},
@@ -47,6 +47,7 @@ async function test(engine,target) {
     await popup.goto('file://'+path.join(root,'popup.html').replaceAll('\\','/'));
     await popup.waitForFunction(()=>document.querySelector('#badge').textContent==='Connected');
     assert.equal(await popup.inputValue('#projects'),'b');
+    assert.equal(await popup.textContent('#projects option:checked'),'Two · Auto-scan on');
     await popup.click('#capture');
     await popup.waitForFunction(()=>document.querySelector('#preview').value.includes('Reply'));
     assert.equal(await popup.inputValue('#preview'),'User\nStart\n\nAssistant\nReply');

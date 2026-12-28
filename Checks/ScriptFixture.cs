@@ -13,6 +13,8 @@ internal static class ScriptFixture
             var state = Workspace.Start();
             var project = state.Current;
             project.LocalOnly = false;
+            state.Projects[0].Memory.Model = new(Engine.Ollama,11434,"test");
+            state.Projects[0].Memory.Automatic = true;
             var note = new Entry { Title = "Checkpoint", Body = "A staged Bifröst draft", Shareable = true };
             project.Entries.Add(note);
             var bridge = new BrowserBridge();
@@ -25,7 +27,7 @@ internal static class ScriptFixture
                 switch (req.GetProperty("action").GetString())
                 {
                     case "projects":
-                        result = new { active = state.Active, projects = state.Projects.Select(p => new { id = p.Id, name = p.Name }) };
+                        result = new { active = state.Active, projects = state.Projects.Select(p => new { id = p.Id, name = p.Name, automatic = p.Memory.Automatic }) };
                         break;
                     case "draft":
                         result = new { text = bridge.Take(state,DateTimeOffset.UtcNow) };

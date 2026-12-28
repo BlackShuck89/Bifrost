@@ -51,7 +51,7 @@ async function run(action) {
       el('badge').textContent = 'Connecting…';
       projects.replaceChildren();
       const data = await native({action:'projects'});
-      for (const p of data.projects) projects.add(new Option(p.name,p.id,false,p.id === data.active));
+      for (const p of data.projects) projects.add(new Option(p.name+(p.automatic ? ' · Auto-scan on' : ''),p.id,false,p.id === data.active));
       el('badge').textContent = 'Connected';
       notice('Capture loaded messages or get a handoff staged in the desktop app.');
     } else if (action === 'capture' || action === 'selection') {

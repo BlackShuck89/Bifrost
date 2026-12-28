@@ -121,8 +121,7 @@ public sealed class LocalChat
             .Where(name => !string.IsNullOrWhiteSpace(name) && !CloudTag(name)).Distinct().Order().ToList();
     }
 
-    public async IAsyncEnumerable<string> Stream(string model, List<ChatMessage> messages,
-        [EnumeratorCancellation] CancellationToken ct)
+    async Task ValidateModel(string model,CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(model) || CloudTag(model)) throw new InvalidOperationException("Choose a local model.");
         if (ollama)
@@ -135,6 +134,35 @@ public sealed class LocalChat
                 throw new InvalidOperationException("This model cannot chat. Choose a text generation model.");
         }
 
+    }
+
+    public async Task<string> Structured(string model,List<ChatMessage> messages,JsonElement schema,CancellationToken ct)
+    {
+        await ValidateModel(model,ct).ConfigureAwait(false);
+        object body = ollama
+            ? new { model,messages,stream=false,format=schema,options=new { temperature=0, num_predict=2400 } }
+            : new { model,messages,stream=false,temperature=0,max_tokens=2400,
+                response_format=new { type="json_object",schema } };
+        var json = await Read(new(HttpMethod.Post,root+(ollama ? "api/chat" : "v1/chat/completions"))
+            { Content = JsonContent.Create(body) },ct).ConfigureAwait(false);
+        var result = json;
+        if (!ollama)
+        {
+            if (!json.TryGetProperty("choices",out var choices) || choices.ValueKind != JsonValueKind.Array ||
+                choices.GetArrayLength() == 0) throw new InvalidDataException("Missing response from llama.cpp.");
+            result = choices[0];
+        }
+        if (Field(result,ollama ? "done_reason" : "finish_reason") == "length")
+            throw new InvalidDataException("Model output was cut short. Try a shorter excerpt.");
+        if (!result.TryGetProperty("message",out var message) || Field(message,"content") is not { Length: > 0 } text)
+            throw new InvalidDataException("Model returned no JSON. Check its chat template and available context.");
+        return text;
+    }
+
+    public async IAsyncEnumerable<string> Stream(string model, List<ChatMessage> messages,
+        [EnumeratorCancellation] CancellationToken ct)
+    {
+        await ValidateModel(model,ct).ConfigureAwait(false);
         using var request = new HttpRequestMessage(HttpMethod.Post,root+(ollama ? "api/chat" : "v1/chat/completions"))
         {
             Content = JsonContent.Create(new { model, messages, stream = true })

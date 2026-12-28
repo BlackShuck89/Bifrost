@@ -9,6 +9,9 @@ public sealed class Entry
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Title { get; set; } = "";
     public string Body { get; set; } = "";
+    public MemoryOrigin? Origin { get; set; }
+    public ScanReport? Report { get; set; }
+    public List<string> Reviewed { get; set; } = [];
     public bool Shareable { get; set; }
     public DateTimeOffset Created { get; set; } = DateTimeOffset.UtcNow;
     [JsonIgnore] public string Label => $"{(Shareable ? "Approved" : "Local")}  ·  {Title}";
@@ -20,6 +23,7 @@ public sealed class Project
     public Guid? Parent { get; set; }
     public string Name { get; set; } = "";
     public bool LocalOnly { get; set; } = true;
+    public ProjectMemory Memory { get; set; } = new();
     public ChatSettings Chat { get; set; } = new();
     public List<Entry> Entries { get; set; } = [];
     public List<Guid> References { get; set; } = [];
@@ -104,12 +108,13 @@ public sealed class Workspace
         foreach (var p in w.Projects)
         {
             if (p is null || string.IsNullOrWhiteSpace(p.Name) || p.Entries is null ||
-                p.Chat is null || p.References is null || (p.Parent is Guid parent && !ids.Contains(parent)) ||
+                p.Memory is null || p.Chat is null || p.References is null || (p.Parent is Guid parent && !ids.Contains(parent)) ||
                 p.Id == Guid.Empty || !ids.Add(p.Id))
                 throw new InvalidDataException("Invalid project.");
             foreach (var e in p.Entries)
                 if (e is null || e.Title is null || e.Body is null || e.Id == Guid.Empty || !notes.Add(e.Id))
                     throw new InvalidDataException("Invalid entry.");
+            p.Memory.Validate(p);
             if (p.Selected.HasValue && p.Entries.All(e => e.Id != p.Selected)) p.Selected = null;
         }
         if (!ids.Contains(w.Active) || w.Projects.Any(p => p.References.Any(id => !notes.Contains(id))))

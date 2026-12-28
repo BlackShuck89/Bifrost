@@ -86,6 +86,7 @@ async function test(engine) {
     await click('Pair');
     await notice('Paired.');
     assert.equal(await page.evaluate(()=>testRoot.querySelector('select').selectedOptions[0].textContent),project);
+    assert.equal(await page.evaluate(()=>testRoot.querySelector('select').options[0].textContent),'Global notes · Auto-scan on');
     assert.deepEqual(calls.map(c=>c.action),['pair','projects']);
     await click('Capture chat');
     assert.equal(await page.evaluate(()=>testRoot.querySelector('textarea').value),'User\nStart\n\nAssistant\nReply');

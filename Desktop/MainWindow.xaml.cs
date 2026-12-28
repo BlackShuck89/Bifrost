@@ -13,6 +13,7 @@ public partial class MainWindow : Window
     Entry? entry;
     bool loading;
     bool dirty;
+    readonly MemoryQueue scans = new();
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(600) };
 
     public MainWindow(Workspace workspace)
@@ -21,7 +22,9 @@ public partial class MainWindow : Window
         InitializeComponent();
         script = new ScriptConnection(bridge,BrowserRequest,Dispatcher,App.Home);
         Loaded += (_, _) => { StartBrowser(); ResumeScript(); };
-        Closed += (_, _) => { StopBrowser(); _ = script.Stop(false); };
+        scans.Finished += _ => Save();
+        scans.Changed += p => { if (P == p) UpdateInbox(); };
+        Closed += (_, _) => { scans.Dispose(); StopBrowser(); _ = script.Stop(false); };
         timer.Tick += (_, _) => { timer.Stop(); Save(); };
         Closing += (_, e) => { if (dirty && !Save()) e.Cancel = true; };
         Refresh();
@@ -75,8 +78,49 @@ public partial class MainWindow : Window
         Body.ScrollToHome();
         Approved.IsChecked = entry?.Shareable == true;
         Approved.IsEnabled = !P.LocalOnly;
+        SourceButton.Visibility = entry?.Origin is { SourceId: var source } && source != Guid.Empty
+            ? Visibility.Visible : Visibility.Collapsed;
+        UpdateInbox();
         loading = false;
         if (dirty) Save(); else Status.Text = "Local workspace  ·  Changes save automatically";
+    }
+
+    void UpdateInbox()
+    {
+        var count = P.Memory.Inbox.Count;
+        InboxButton.Content = count > 0 ? $"Memory inbox   ·   {count}" : "Memory inbox";
+        var errors = P.Entries.Count(x => x.Report is { Complete:false });
+        ExtractionState.Text = scans.Count(P) > 0 ? scans.Status(P)
+            : (P.Memory.Automatic ? "Auto-scan on" : "Manual scans") +
+              (errors == 0 ? "" : $"   ·   {errors} failed");
+    }
+
+    void OpenInbox(object s,RoutedEventArgs e) => Run(() =>
+    {
+        if (dirty && !Save()) return;
+        var dialog = new MemoryWindow(this,P,scans,Save);
+        dialog.ShowDialog();
+        if (dialog.OpenSource is Guid id) P.Selected = id;
+        Changed();
+    });
+
+    void ViewSource(object s,RoutedEventArgs e)
+    {
+        if (entry?.Origin is not { } origin) return;
+        var source = P.Entries.Find(item => item.Id == origin.SourceId);
+        if (source == null) return;
+        if (MessageBox.Show(this,$"From {source.Title}\nModel  ·  {origin.Model}\n\n{origin.Quote}\n\nOpen the source entry?",
+            "Memory source", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        P.Selected = source.Id;
+        Changed();
+        int pos = Body.Text.IndexOf(origin.Quote,StringComparison.Ordinal);
+        if (pos >= 0)
+        {
+            Body.Focus();
+            Body.Select(pos,origin.Quote.Length);
+            int line = Body.GetLineIndexFromCharacterIndex(pos);
+            if (line >= 0) Body.ScrollToLine(line);
+        }
     }
 
     void Changed() { dirty = true; Refresh(); }
@@ -99,6 +143,12 @@ public partial class MainWindow : Window
     {
         if (loading || entry == null) return;
         bool refreshList = entry.Title != Heading.Text || entry.Shareable;
+        if (entry.Body != Body.Text)
+        {
+            scans.Stop(P,entry);
+            P.Memory.Invalidate(entry);
+            UpdateInbox();
+        }
         entry.Title = Heading.Text;
         entry.Body = Body.Text;
         entry.Shareable = false;
@@ -190,6 +240,7 @@ public partial class MainWindow : Window
             P.Entries.AddRange(chosen);
             P.Selected = chosen.Last().Id;
             Changed();
+            if (!dirty) scans.Enqueue(P,chosen,true);
         }
         catch (Exception ex) { Status.Text = "Import failed. " + ex.Message; }
         finally { IsEnabled = true; }
@@ -221,8 +272,10 @@ public partial class MainWindow : Window
     void Chat(string context) => Run(() =>
     {
         if (dirty && !Save()) return;
-        new ChatWindow(this,P,context,Save).ShowDialog();
+        var chat = new ChatWindow(this,P,context,Save);
+        chat.ShowDialog();
         Refresh();
+        if (!dirty && chat.SavedTranscript is Entry transcript) scans.Enqueue(P,[transcript],true);
     });
     void Cloud(object s, RoutedEventArgs e) => Dialog.Review(this,state,true,listener == null && !script.Running ? null : bridge);
 
@@ -238,6 +291,8 @@ public partial class MainWindow : Window
         if (entry == null || MessageBox.Show(this,"Delete this entry and all references to it?","Bifröst",
             MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No) != MessageBoxResult.Yes) return;
         foreach (var p in state.Projects) p.References.RemoveAll(id => id == entry.Id);
+        scans.Stop(P,entry);
+        P.Memory.ForgetSource(P,entry);
         P.Entries.Remove(entry);
         Changed();
     }
@@ -257,10 +312,12 @@ public partial class MainWindow : Window
         var open = new OpenFileDialog { Filter = "Workspace backup|*.json;*.previous" };
         if (open.ShowDialog(this) != true) return;
         var restored = Workspace.Read(open.FileName);
-        if (MessageBox.Show(this,$"Replace this workspace with {restored.Projects.Count} projects? A recovery copy will be kept in {App.Home}.",
+        if (MessageBox.Show(this,$"Replace this workspace with {restored.Projects.Count} projects? Automatic scans will be off. A recovery copy will be kept in {App.Home}.",
             "Restore backup",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No) != MessageBoxResult.Yes) return;
         state.Save(Path.Combine(App.Home,$"before-restore-{Guid.NewGuid()}.json"));
+        foreach (var p in restored.Projects) p.Memory.Automatic = false;
         restored.Save(App.FileName,true);
+        scans.Stop();
         bridge.Clear();
         state = restored;
         Refresh();

@@ -14,7 +14,7 @@ for (const target of ['Chromium','Firefox']) {
   mkdirSync(dir,{recursive:true});
   cpSync(resolve(root,'shared'),dir,{recursive:true});
   const manifest = {
-    manifest_version:3, version:'0.3.1', name:'Bifröst Companion',
+    manifest_version:3, version:'0.4.0', name:'Bifröst Companion',
     description:'Review a ChatGPT conversation in the active tab, save it privately in Bifröst or insert an approved draft.',
     permissions:['activeTab','scripting','nativeMessaging'],
     action:{default_title:'Bifröst',default_popup:'popup.html'},

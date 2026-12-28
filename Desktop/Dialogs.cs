@@ -160,6 +160,7 @@ internal sealed class Dialog : Window
             if (stage != null) stage.IsEnabled = copy.IsEnabled;
             if (chat != null) chat.IsEnabled = copy.IsEnabled;
         }
+        var memories = new Dictionary<Guid,CheckBox>();
         foreach (var hit in state.Context(p))
         {
             if (cloud && (hit.Owner.LocalOnly || !hit.Item.Shareable)) continue;
@@ -169,6 +170,22 @@ internal sealed class Dialog : Window
                 IsChecked = selected.Contains(id), Margin = new Thickness(0,6,0,6) };
             box.Click += (_, _) => { if (box.IsChecked == true) selected.Add(id); else selected.Remove(id); Update(); };
             notes.Children.Add(box);
+            if (hit.Owner == p && hit.Item.Origin != null) memories.Add(id,box);
+        }
+        if (memories.Count > 0)
+        {
+            var toggle = new Button { Content = $"Toggle saved memories ({memories.Count})" };
+            toggle.Click += (_,_) =>
+            {
+                bool include = memories.Keys.Any(id => !selected.Contains(id));
+                foreach (var (id,box) in memories)
+                {
+                    box.IsChecked = include;
+                    if (include) selected.Add(id); else selected.Remove(id);
+                }
+                Update();
+            };
+            settings.Children.Add(toggle);
         }
         budget.SelectionChanged += (_, _) => Update();
         Update();

@@ -112,7 +112,7 @@ public partial class MainWindow
 
             string? action = req.GetProperty("action").GetString();
             if (action == "projects")
-                return Json(new { active = state.Active, projects = state.Projects.Select(p => new { id = p.Id, name = p.Name }) });
+                return Json(new { active = state.Active, projects = state.Projects.Select(p => new { id = p.Id, name = p.Name, automatic = p.Memory.Automatic }) });
             if (action == "draft") return Json(new { text = bridge.Take(state,DateTimeOffset.UtcNow) });
             if (action is not ("save" or "continue")) return Json(new { error = "Unknown browser action." });
             if (accepting || !IsEnabled || Application.Current.Windows.OfType<Window>().Any(w => w != this && w.IsVisible))
@@ -148,7 +148,11 @@ public partial class MainWindow
                         if (state.Active == project.Id && project.Selected == item.Id)
                             Chat(state.Handoff(project,false,[item.Id],500000));
                     }
-                    finally { accepting = false; }
+                    finally
+                    {
+                        accepting = false;
+                        if (added && state.Projects.Contains(project)) scans.Enqueue(project,[item],true);
+                    }
                 },DispatcherPriority.Background);
             }
             else if (project == P)
@@ -160,6 +164,7 @@ public partial class MainWindow
                 Count.Text = $"{P.Entries.Count} entries   ·   {P.References.Count} linked";
                 if (entry == null) Refresh();
             }
+            if (added && !open) scans.Enqueue(project,[item],true);
             Status.Text = $"Browser capture saved privately in {project.Name}";
             return Json(new { saved = true, added });
         }

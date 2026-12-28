@@ -8,6 +8,7 @@ namespace Bifrost;
 
 public partial class ChatWindow : Window
 {
+    public Entry? SavedTranscript { get; private set; }
     readonly Project project;
     readonly Conversation session;
     readonly Func<bool> persist;
@@ -176,7 +177,7 @@ public partial class ChatWindow : Window
             }
             stop.Token.ThrowIfCancellationRequested();
             Flush();
-            session.Commit(project,prompt,reply.ToString(),model);
+            SavedTranscript = session.Commit(project,prompt,reply.ToString(),model);
             prefs.Remember(backend,port,model);
             Prompt.Clear();
             History.AppendText("\r\n\r\n");

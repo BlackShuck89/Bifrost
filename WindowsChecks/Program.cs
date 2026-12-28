@@ -15,6 +15,7 @@ internal class Program
             {
                 await CheckHost();
                 await PairWindow.Run(owner);
+                await CheckMemory(owner);
                 await CheckChat(owner);
                 Console.WriteLine("PASS  Windows chat across Ollama and llama.cpp fixtures");
                 app.Shutdown(0);
@@ -52,6 +53,48 @@ internal class Program
             Console.WriteLine("PASS  Browser native messaging process and Windows pipe");
         }
         finally { stop.Cancel(); await listener; }
+    }
+
+    static async Task CheckMemory(Window owner)
+    {
+        await using var server = await TestServer.Start();
+        var p = Workspace.Start().Current;
+        p.Chat.OllamaPort = new Uri(server.Urls.Single()).Port;
+        var source = new Entry { Title="Transcript",Body="User\nNorthhaven is the private capital. Map the harbor.\nAssistant\nAssistant proposal" };
+        p.Entries.Add(source);
+        p.Selected = source.Id;
+        using var queue = new MemoryQueue();
+        int saves = 0;
+        var window = new MemoryWindow(owner,p,queue,() => { saves++; return true; });
+        window.Show();
+        for (int i=0; i<200 && window.Model.SelectedItem == null; i++) await Task.Delay(50);
+        if (window.Model.SelectedItem as string != "local:test" || window.Entries.SelectedItem != source)
+            throw new Exception("Memory discovery failed. " + window.ServerStatus.Text);
+        static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        window.Automatic.IsChecked = true;
+        Click(window.Apply);
+        if (!p.Memory.Automatic || p.Memory.Model?.Backend != Engine.Ollama || queue.Count(p) > 0)
+            throw new Exception("Expected opt-in with no retroactive scan");
+        Click(window.Scan);
+        await queue.Idle.WaitAsync(TimeSpan.FromSeconds(10));
+        if (window.Inbox.Items.Count != 2 || window.Evidence.Text != "Northhaven is the private capital.")
+            throw new Exception("Missing verified suggestions. " + window.ScanStatus.Text);
+        window.Kind.SelectedItem = "Decision";
+        window.Statement.Text = "Use Northhaven.";
+        Click(window.Keep);
+        if (p.Entries.Count != 2 || p.Entries.Last().Origin?.Kind != "Decision" ||
+            p.Entries.Last().Body != "Use Northhaven." || p.Entries.Last().Shareable || window.Evidence.Text != "Map the harbor.")
+            throw new Exception("Review did not keep a private edit and advance");
+        Click(window.Dismiss);
+        if (p.Memory.Inbox.Count > 0 || saves < 4) throw new Exception("Failed to persist the review");
+        window.Close();
+        var capture = new Entry { Title="Follow-up",Body="User\nNorthhaven is the private capital. Map the harbor." };
+        p.Entries.Add(capture);
+        queue.Enqueue(p,[capture],true);
+        await queue.Idle.WaitAsync(TimeSpan.FromSeconds(10));
+        if (capture.Report?.Complete != true || p.Memory.Inbox.Count != 2) throw new Exception("Background review failed");
+        await server.StopAsync();
+        Console.WriteLine("PASS  Memory inbox, opt-in, editing, private review and background scans");
     }
 
     static async Task CheckChat(Window owner)

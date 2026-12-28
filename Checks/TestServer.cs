@@ -1,3 +1,4 @@
+using Bifrost;
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
@@ -37,13 +38,35 @@ internal static class TestServer
     {
         var data = await ctx.Request.ReadFromJsonAsync<JsonElement>();
         string? model = data.GetProperty("model").GetString();
-        if (model != (ollama ? "local:test" : "sample.gguf") || !data.GetProperty("stream").GetBoolean())
+        if (model != (ollama ? "local:test" : "sample.gguf"))
         {
             ctx.Response.StatusCode = 400;
             return;
         }
         var messages = data.GetProperty("messages");
         var prompt = messages[messages.GetArrayLength()-1].GetProperty("content").GetString();
+        if (!data.GetProperty("stream").GetBoolean())
+        {
+            var schema = ollama ? data.GetProperty("format") : data.GetProperty("response_format").GetProperty("schema");
+            if (schema.GetRawText() != MemoryExtractor.Schema.GetRawText() || messages.GetArrayLength() != 2 ||
+                messages[0].GetProperty("role").GetString() != "system" || prompt == null ||
+                !prompt.StartsWith("[1] ") || prompt.Contains("Assistant proposal"))
+            {
+                ctx.Response.StatusCode = 400;
+                return;
+            }
+            if (prompt == "[1] wait") await Task.Delay(300,ctx.RequestAborted);
+            var message = new { content = prompt.Contains("bad-output") ? "{}" :
+                JsonSerializer.Serialize(new { items = new[] {
+                    new { source=1,kind="Fact",text="Northhaven is the capital." },
+                    new { source=1,kind="Fact",text="NORTHHAVEN is the capital" },
+                    new { source=2,kind="Task",text="Map the harbor." },
+                    new { source=9999,kind="Task",text="Invented source" }
+                } }) };
+            if (ollama) await ctx.Response.WriteAsJsonAsync(new { message,done=true });
+            else await ctx.Response.WriteAsJsonAsync(new { choices = new[] { new { message,finish_reason="stop" } } });
+            return;
+        }
         ctx.Response.ContentType = ollama ? "application/x-ndjson" : "text/event-stream";
         if (prompt == "fail")
         {

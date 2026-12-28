@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Bifröst
 // @namespace    https://github.com/BlackShuck89/Bifrost
-// @version      0.3.1
+// @version      0.4.0
 // @description  Review and save ChatGPT text in Bifröst, continue locally and insert approved drafts.
 // @match        https://chatgpt.com/*
 // @noframes
@@ -228,7 +228,7 @@ async function refresh() {
   const previous = projects.value;
   projects.replaceChildren();
   for (const p of data.projects) {
-    const option = el('option',projects,p.name);
+    const option = el('option',projects,p.name+(p.automatic ? ' · Auto-scan on' : ''));
     option.value = p.id;
     option.selected = p.id === data.active;
   }
